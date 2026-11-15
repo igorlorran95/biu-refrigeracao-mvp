@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MVP Biu Refrigeração - Gestão de Ordens de Serviço</title>
+  <style>
+    :root {
+      --bg-color: #f4f7f9;
+      --card-bg: #ffffff;
+      --text-color: #1e293b;
+      --primary: #0284c7;
+      --border: #cbd5e1;
+      --urgent-bg: #fee2e2;
+      --urgent-text: #b91c1c;
+    }
+
+    body.high-contrast {
+      --bg-color: #000000;
+      --card-bg: #000000;
+      --text-color: #ffffff;
+      --primary: #ffff00;
+      --border: #ffff00;
+      --urgent-bg: #ffff00;
+      --urgent-text: #000000;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      margin: 0;
+      padding: 20px;
+      transition: all 0.2s ease;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 15px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    h1 { margin: 0; font-size: 1.5rem; }
+
+    button {
+      background-color: var(--primary);
+      color: #ffffff;
+      border: 2px solid var(--border);
+      padding: 10px 16px;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.95rem;
+    }
+
+    body.high-contrast button {
+      color: #000000;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    input, select {
+      padding: 10px;
+      border: 2px solid var(--border);
+      border-radius: 5px;
+      background: var(--card-bg);
+      color: var(--text-color);
+      font-size: 0.95rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .badge {
+      padding: 4px 8px;
+      border-radius: 4px;
+      font-weight: bold;
+      font-size: 0.85rem;
+    }
+
+    .badge-urgente {
+      background-color: var(--urgent-bg);
+      color: var(--urgent-text);
+      border: 1px solid var(--border);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>❄️ Biu Refrigeração - Gestão de OS</h1>
+        <small>Painel Operacional e Orçamentos Técnicos</small>
+      </div>
+      <button onclick="toggleContraste()">🌓 Alternar Alto Contraste</button>
+    </header>
+
+    <div class="card">
+      <h2>Nova Ordem de Serviço</h2>
+      <div class="form-grid">
+        <input type="text" id="cliente" placeholder="Nome do Cliente">
+        <input type="text" id="aparelho" placeholder="Aparelho (ex: Geladeira Brastemp)">
+        <input type="number" id="valor" placeholder="Orçamento (R$)">
+        <select id="status">
+          <option value="Aberto">Aberto</option>
+          <option value="Aguardando Peça - Urgente">Aguardando Peça - Urgente</option>
+          <option value="Em Andamento">Em Andamento</option>
+          <option value="Concluído">Concluído</option>
+        </select>
+      </div>
+      <button onclick="adicionarOS()">+ Registrar Ordem de Serviço</button>
+    </div>
+
+    <div class="card">
+      <h2>Ordens de Serviço Ativas</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente</th>
+            <th>Equipamento</th>
+            <th>Valor</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="lista-os"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const osIniciais = [
+      { cliente: "Maria Silva", aparelho: "Geladeira Brastemp Frost Free", valor: 250.00, status: "Aguardando Peça - Urgente" },
+      { cliente: "João Pereira", aparelho: "Ar-Condicionado Split 12000 BTUs", valor: 180.00, status: "Em Andamento" },
+      { cliente: "Ana Costa", aparelho: "Freezer Horizontal", valor: 320.00, status: "Concluído" }
+    ];
+
+    let ordens = JSON.parse(localStorage.getItem('biu_os')) || osIniciais;
+
+    if (localStorage.getItem('biu_contraste') === 'true') {
+      document.body.classList.add('high-contrast');
+    }
+
+    function toggleContraste() {
+      document.body.classList.toggle('high-contrast');
+      localStorage.setItem('biu_contraste', document.body.classList.contains('high-contrast'));
+    }
+
+    function renderizar() {
+      const tbody = document.getElementById('lista-os');
+      tbody.innerHTML = '';
+      ordens.forEach(os => {
+        const isUrgente = os.status.includes('Urgente');
+        tbody.innerHTML += `
+          <tr>
+            <td>${os.cliente}</td>
+            <td>${os.aparelho}</td>
+            <td>R$ ${Number(os.valor).toFixed(2)}</td>
+            <td><span class="${isUrgente ? 'badge badge-urgente' : ''}">${os.status}</span></td>
+          </tr>
+        `;
+      });
+    }
+
+    function adicionarOS() {
+      const cliente = document.getElementById('cliente').value.trim();
+      const aparelho = document.getElementById('aparelho').value.trim();
+      const valor = parseFloat(document.getElementById('valor').value);
+      const status = document.getElementById('status').value;
+
+      if (!cliente || !aparelho || isNaN(valor) || valor <= 0) {
+        alert("Preencha todos os campos corretamente!");
+        return;
+      }
+
+      ordens.unshift({ cliente, aparelho, valor, status });
+      localStorage.setItem('biu_os', JSON.stringify(ordens));
+      renderizar();
+
+      document.getElementById('cliente').value = '';
+      document.getElementById('aparelho').value = '';
+      document.getElementById('valor').value = '';
+    }
+
+    renderizar();
+  </script>
+</body>
+</html>
